@@ -30,13 +30,13 @@
 # CONFIGURAÇÕES E TOKENS DA EDUARDA MONTEIRO (DUDA/BOT):
 #--------------------------------------------------------------------------------------------------------------
 #chave/token da duda/bot
-#bot_token='865837947:AAGr7xSKOFZjONFBoeYszcH7zuhGHH65M1w' #duda principal
-bot_token='1493740234:AAFDgrzANImOamdZ3bHbkiBYq0umqtKoQ68' # duda teste
+bot_token='865837947:AAGr7xSKOFZjONFBoeYszcH7zuhGHH65M1w' #duda principal
+#bot_token='1493740234:AAFDgrzANImOamdZ3bHbkiBYq0umqtKoQ68' # duda teste
 #---------------------------
 
 # token de pagamentos stripe:
-token_pay='350862534:LIVE:YWUwZDcyMWZlMTYy' #real
-#token_pay='350862534:LIVE:YWUwZDcyMWZlMTYy' #teste
+#token_pay='350862534:LIVE:YWUwZDcyMWZlMTYy' #real
+token_pay='350862534:LIVE:YWUwZDcyMWZlMTYy' #teste
 
 #---------------------------
 #token da deepai.org para detecção de porn e imagens extremistas
@@ -927,22 +927,22 @@ for id in $(ShellBot.ListUpdates)
 				name_audio=${return[file_path]##*/}
 				name_audio=${name_audio%%.*}
 
-				set -x
 				# transcrever arquivo
 				# texto_final=$(./transcript.sh "$PWD/audio/${arquivo}")
 				# criar túnel temporário de comunicação individual de retorno
-				mkfifo '/home/fabriciocybershell/sessão_classificação/transcrição/${message_from_id[$id]}_${message_date[$id]}'
+#				echo "criando túnel temporário ..."
+				mkfifo "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${message_from_id[$id]}_${message_voice_file_id[$id]}"
 				# enviar caminho do arquivo + id para fila de transcrição:
-				echo "${PWD}/audio/${arquivo}:${message_from_id[$id]}:${message_date[$id]}" > '/home/fabriciocybershell/sessão_classificação/transcrição/tunel'
+				# printf "${PWD}/audio/${arquivo}:${message_from_id[$id]}:${message_voice_file_id[$id]}" > '/home/fabriciocybershell/sessão_classificação/transcrição/tunel'
+				printf "${PWD}/audio/${arquivo}:${message_from_id[$id]}:${message_voice_file_id[$id]}" > "/home/fabriciocybershell/sessão_classificação/transcrição/envio_${message_from_id[$id]}_${message_voice_file_id[$id]}"
 				# obter dados de retorno
-				texto_final="$(< '/home/fabriciocybershell/sessão_classificação/transcrição/${message_from_id[$id]}_${message_date[$id]}')"
-
-				# obter time do audio de cada pedaço referenciando eles na legenda do áudio:
-				texto_final="$(< '/home/fabriciocybershell/sessão_classificação/transcrição/${message_from_id[$id]}_${message_date[$id]}')"
+#				echo "aguardando receber texto final ..."
+				texto_final="$(< "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${message_from_id[$id]}_${message_voice_file_id[$id]}")"
 
 				# deletar arquivo de resíduos.
-				rm "audio/${arquivo}" '/home/fabriciocybershell/sessão_classificação/transcrição/${message_from_id[$id]}_${message_date[$id]}'
-				set +x
+#				echo "eliminando lixo residual ..."
+				rm -f "audio/${arquivo}" "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${message_from_id[$id]}_${message_voice_file_id[$id]}"
+#				set +x
 
 				# #convertendo o audio
 				# ffmpeg -i audio/$arquivo -r 48k audio/${name_audio}.flac
@@ -1010,9 +1010,15 @@ for id in $(ShellBot.ListUpdates)
 						responder
 					}
 				}
+				
 				unset mensagem transcricao
-				minusc=${texto_final,,}
+				# verificar se tem alguma mensão
+				[[ ${texto_final,,} =~ (duda|eduarda) ]] && {
+					minusc=${texto_final,,}
+				} || {
+					exit
 				}
+			}
 
 			[[ -a enviando.txt ]] || > enviando.txt
 			[[ $(fgrep "${message_from_id[$id]}" enviando.txt) ]] && {
@@ -2878,11 +2884,11 @@ for id in $(ShellBot.ListUpdates)
 					echo "@${message_from_username[$id]}: ${intention// /\, }" >> habili.lil
 				}
 
-				[[ "${message_from_username[$id]}" ]] || {
-					mensagem="o seu @ é inválido 'vazio/oculto', não será adicionado."
-					escrever
-					responder
-				}
+				# [[ "${message_from_username[$id]}" ]] || {
+				# 	mensagem="o seu @ é inválido 'vazio/oculto', não será adicionado."
+				# 	escrever
+				# 	responder
+				# }
 			}
 
 			[[ "$minusc" = *"#querofreela"* && "${casar}" = "0" ]] && {
