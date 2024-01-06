@@ -114,7 +114,7 @@ done
 #--------------------------------------------------------------------------------------------------------------
 source ShellBot.sh
 
-ShellBot.init --token "${bot_token}" --return map --monitor
+ShellBot.init --token "${bot_token}" --return map
 #--------------------------------------------------------------------------------------------------------------
 
 # encapsulando funções das funções do shellbot
@@ -169,6 +169,10 @@ local_documento() {
 	ShellBot.sendDocument --chat_id ${message_chat_id[$id]} --document @${1} ${2}
 }
 
+local_documento_responder() {
+	ShellBot.sendDocument --chat_id ${message_chat_id[$id]} --document @${1} --reply_to_message_id "${message_message_id[$id]}"
+}
+
 enviando_documento() {
 	ShellBot.sendChatAction --chat_id ${message_chat_id[$id]} --action upload_document
 }
@@ -176,6 +180,11 @@ enviando_documento() {
 local_video() {
 	ShellBot.sendChatAction --chat_id ${message_chat_id[$id]} --action upload_video
 	ShellBot.sendVideo --chat_id ${message_chat_id[$id]} --video @${1} ${2}
+}
+
+local_video_responder() {
+	ShellBot.sendChatAction --chat_id ${message_chat_id[$id]} --action upload_video
+	ShellBot.sendVideo --chat_id ${message_chat_id[$id]} --video @${1} --reply_to_message_id "${message_message_id[$id]}"
 }
 
 video() {
@@ -409,7 +418,19 @@ checkcontinuity() {
 	}
 }
 
-edit="--parse_mode markdown"
+transcrever(){
+	# transcrever arquivo
+	# criar túnel temporário de comunicação individual de retorno
+	mkfifo "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}"
+	# enviar caminho do arquivo + id para fila de transcrição:
+	printf "${2}:${3}:${1}:${4}" > "/home/fabriciocybershell/sessão_classificação/transcrição/envio_${3}_${1}"
+	# obter dados de retorno
+	local texto_final="$(< "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}")"
+	# deletar arquivo de resíduos.
+	[[ ${4} = "stop" ]] || rm -f "${2}" 
+	rm -f "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}"
+	echo "${texto_final}"
+}
 
 #verificar se banco de dados existe, se não tiver, ele será criado
 Create_database
@@ -431,102 +452,104 @@ update(){
 
 [[ -a nexus ]] || mkfifo nexus
 
+edit="--parse_mode markdown"
+
 while :
 do
 
-[[ "$(< up.txt)" = "desliga" ]] && {
-	echo "desligando ..."
-	> up.txt
-	echo "morrendo" > abudabi
-	exit
-}
-
-ShellBot.getUpdates --limit 100 --offset $(ShellBot.OffsetNext) --timeout 5
-
-###################################################
-#                                                 #
-#   algumas variáveis precisam ficar daqui para   #
-#   baixo, pois são individuais para cada         #
-#   solicitação.                                  #
-#                                                 #
-###################################################
-
-# verificar horário em thread
-(
-	[[ "$(date +%H:%M)" =~ (06|12|18|24)\:00 && -a nexus ]] && {
-		#evitar que seja acionado novamente
-		rm nexus
-		./multicast.sh
-		lista="$(< consulta.lil)"
-		data=$(date +%D)
-		while IFS=':' read F1 F2 F3 F4 F5 F6; do
-			(
-				IFS=';' read D1 D2 D3 D4 <<< "${F6}"
-
-				while IFS=';' read C1 C2 C3;do
-					[[ "${D1}" = "${C1}" ]] && {
-						D1="${D1};${C2}" 
-						T1=${C3%%\/*}
-					}
-					[[ "${D2}" = "${C1}" ]] && {
-						D2="${D2};${C2}"
-						T2=${C3%%\/*}
-					}
-					[[ "${D3}" = "${C1}" ]] && {
-						D3="${D3};${C2}"
-						T3=${C3%%\/*}
-					}
-					[[ "${D4}" = "${C1}" ]] && {
-						D4="${D4};${C2}" 
-						T4=${C3%%\/*}
-					}
-				done <<< "${lista}"
-
-				anexo=''
-				ShellBot.InlineKeyboardButton --button 'anexo' --line "1" --text "${D1%;*}" --callback_data "notinterpret" --url "${D1#*;}"
-				ShellBot.InlineKeyboardButton --button 'anexo' --line "2" --text "${D2%;*}" --callback_data "notinterpret" --url "${D2#*;}"
-				ShellBot.InlineKeyboardButton --button 'anexo' --line "3" --text "${D3%;*}" --callback_data "notinterpret" --url "${D3#*;}"
-				ShellBot.InlineKeyboardButton --button 'anexo' --line "4" --text "${D4%;*}" --callback_data "notinterpret" --url "${D4#*;}"
-
-				keyboard1="$(ShellBot.InlineKeyboardMarkup -b 'anexo')"
-
-				D1=${D1%;*} ; D2=${D2%;*} ; D3=${D3%;*} ; D4=${D4%;*}
-
-				T1=${T1%%-*} ; T1=${T1%%|*} ; T1=${T1//\;/ } ; T1=${T1//\_/ }
-				T2=${T2%%-*} ; T2=${T2%%|*} ; T2=${T2//\;/ } ; T2=${T2//\_/ }
-				T3=${T3%%-*} ; T3=${T3%%|*} ; T3=${T3//\;/ } ; T3=${T3//\_/ }
-				T4=${T4%%-*} ; T4=${T4%%|*} ; T4=${T4//\;/ } ; T4=${T4//\_/ }
-
-				layout="*${F5//_/ }*\n\n"
-				layout+="notícias da *.:newslettercast:.*\n"
-				layout+="*❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱*\n\n"
-				layout+="*${D1^}:*\n"
-				layout+="  ። ${T1}\n\n"
-				layout+="*${D2^}:*\n"
-				layout+="  ። ${T2}\n\n"
-				layout+="\n*${D3^}:*\n"
-				layout+="  ። ${T3}\n\n"
-				layout+="*${D4^}:*\n"
-				layout+="  ። ${T4}\n\n"
-				layout+="*❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱*\n"
-				layout+="—————(${data})—————\n"
-				layout+="BY: @engenhariade\_bot\n"
-				layout+="se quiser fazer uma doação, pix: eduardamonteiro@telegmail.com 👀"
-				ShellBot.sendAudio --chat_id "${F2}" --audio "@podcast/newslettercast_${F1}.mp3" --title "newslettercast de ${F5//_/ }" --caption "${layout}" --reply_markup "$keyboard1" --parse_mode markdown
-				#avisar que não foi enviado, com um marcador de pré aviso
-				#[[ "$?" = 1 ]] &&
-			)&
-		done < fontes.ref
-
-		#permitir ser reativado após a conclusão
-		mkfifo nexus
+	[[ "$(< up.txt)" = "desliga" ]] && {
+		echo "desligando ..."
+		> up.txt
+		echo "morrendo" > abudabi
+		exit
 	}
-)&
 
-#--- informação para saber a quem deve responder ---#
-resp="--reply_to_message_id ${message_message_id[$id]}"
+	ShellBot.getUpdates --limit 100 --offset $(ShellBot.OffsetNext) --timeout 5
 
-for id in $(ShellBot.ListUpdates)
+	###################################################
+	#                                                 #
+	#   algumas variáveis precisam ficar daqui para   #
+	#   baixo, pois são individuais para cada         #
+	#   solicitação.                                  #
+	#                                                 #
+	###################################################
+
+	# verificar horário em thread
+	(
+		[[ "$(date +%H:%M)" =~ (06|12|18|24)\:00 && -a nexus ]] && {
+			#evitar que seja acionado novamente
+			rm nexus
+			./multicast.sh
+			lista="$(< consulta.lil)"
+			data=$(date +%D)
+			while IFS=':' read F1 F2 F3 F4 F5 F6; do
+				(
+					IFS=';' read D1 D2 D3 D4 <<< "${F6}"
+
+					while IFS=';' read C1 C2 C3;do
+						[[ "${D1}" = "${C1}" ]] && {
+							D1="${D1};${C2}" 
+							T1=${C3%%\/*}
+						}
+						[[ "${D2}" = "${C1}" ]] && {
+							D2="${D2};${C2}"
+							T2=${C3%%\/*}
+						}
+						[[ "${D3}" = "${C1}" ]] && {
+							D3="${D3};${C2}"
+							T3=${C3%%\/*}
+						}
+						[[ "${D4}" = "${C1}" ]] && {
+							D4="${D4};${C2}" 
+							T4=${C3%%\/*}
+						}
+					done <<< "${lista}"
+
+					anexo=''
+					ShellBot.InlineKeyboardButton --button 'anexo' --line "1" --text "${D1%;*}" --callback_data "notinterpret" --url "${D1#*;}"
+					ShellBot.InlineKeyboardButton --button 'anexo' --line "2" --text "${D2%;*}" --callback_data "notinterpret" --url "${D2#*;}"
+					ShellBot.InlineKeyboardButton --button 'anexo' --line "3" --text "${D3%;*}" --callback_data "notinterpret" --url "${D3#*;}"
+					ShellBot.InlineKeyboardButton --button 'anexo' --line "4" --text "${D4%;*}" --callback_data "notinterpret" --url "${D4#*;}"
+
+					keyboard1="$(ShellBot.InlineKeyboardMarkup -b 'anexo')"
+
+					D1=${D1%;*} ; D2=${D2%;*} ; D3=${D3%;*} ; D4=${D4%;*}
+
+					T1=${T1%%-*} ; T1=${T1%%|*} ; T1=${T1//\;/ } ; T1=${T1//\_/ }
+					T2=${T2%%-*} ; T2=${T2%%|*} ; T2=${T2//\;/ } ; T2=${T2//\_/ }
+					T3=${T3%%-*} ; T3=${T3%%|*} ; T3=${T3//\;/ } ; T3=${T3//\_/ }
+					T4=${T4%%-*} ; T4=${T4%%|*} ; T4=${T4//\;/ } ; T4=${T4//\_/ }
+
+					layout="*${F5//_/ }*\n\n"
+					layout+="notícias da *.:newslettercast:.*\n"
+					layout+="*❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱*\n\n"
+					layout+="*${D1^}:*\n"
+					layout+="  ። ${T1}\n\n"
+					layout+="*${D2^}:*\n"
+					layout+="  ። ${T2}\n\n"
+					layout+="\n*${D3^}:*\n"
+					layout+="  ። ${T3}\n\n"
+					layout+="*${D4^}:*\n"
+					layout+="  ። ${T4}\n\n"
+					layout+="*❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱❱*\n"
+					layout+="—————(${data})—————\n"
+					layout+="BY: @engenhariade\_bot\n"
+					layout+="se quiser fazer uma doação, pix: eduardamonteiro@telegmail.com 👀"
+					ShellBot.sendAudio --chat_id "${F2}" --audio "@podcast/newslettercast_${F1}.mp3" --title "newslettercast de ${F5//_/ }" --caption "${layout}" --reply_markup "$keyboard1" --parse_mode markdown
+					#avisar que não foi enviado, com um marcador de pré aviso
+					#[[ "$?" = 1 ]] &&
+				)&
+			done < fontes.ref
+
+			#permitir ser reativado após a conclusão
+			mkfifo nexus
+		}
+	)&
+
+	#--- informação para saber a quem deve responder ---#
+	resp="--reply_to_message_id ${message_message_id[$id]}"
+
+	for id in $(ShellBot.ListUpdates)
 		do
 			(
 			minusc=${message_text[$id],,}
@@ -915,84 +938,22 @@ for id in $(ShellBot.ListUpdates)
 				rm -rf $arquivo
 			}
 
-#--------------- transcrição de audio ---------------#
+#--------------- transcrição de áudio ---------------#
 			[[ ${message_voice_file_id[$id]} ]] && {
 				file_id=(${message_voice_file_id[$id]//|/ })
 				file_id=${file_id[0]}
 				download_audio=0
 				ShellBot.getFile --file_id $file_id
-				ShellBot.downloadFile --file_path ${return[file_path]} --dir $PWD/audio
+				ShellBot.downloadFile --file_path ${return[file_path]} --dir "${PWD}/audio"
 				file_id=''
 				arquivo=${return[file_path]##*/}
 				name_audio=${return[file_path]##*/}
 				name_audio=${name_audio%%.*}
 
-				# transcrever arquivo
-				# texto_final=$(./transcript.sh "$PWD/audio/${arquivo}")
-				# criar túnel temporário de comunicação individual de retorno
-#				echo "criando túnel temporário ..."
-				mkfifo "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${message_from_id[$id]}_${message_voice_file_id[$id]}"
-				# enviar caminho do arquivo + id para fila de transcrição:
-				# printf "${PWD}/audio/${arquivo}:${message_from_id[$id]}:${message_voice_file_id[$id]}" > '/home/fabriciocybershell/sessão_classificação/transcrição/tunel'
-				printf "${PWD}/audio/${arquivo}:${message_from_id[$id]}:${message_voice_file_id[$id]}" > "/home/fabriciocybershell/sessão_classificação/transcrição/envio_${message_from_id[$id]}_${message_voice_file_id[$id]}"
-				# obter dados de retorno
-#				echo "aguardando receber texto final ..."
-				texto_final="$(< "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${message_from_id[$id]}_${message_voice_file_id[$id]}")"
+				echo "file id voice: ${message_voice_file_id[$id]}"
 
-				# deletar arquivo de resíduos.
-#				echo "eliminando lixo residual ..."
-				rm -f "audio/${arquivo}" "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${message_from_id[$id]}_${message_voice_file_id[$id]}"
-#				set +x
-
-				# #convertendo o audio
-				# ffmpeg -i audio/$arquivo -r 48k audio/${name_audio}.flac
-				# rm -rf audio/${arquivo} &
-
-				# #separando fragmentos
-				# sox -V3 audio/${name_audio}.flac audio/${name_audio}_.flac silence -l  1 0.3 0.1%   1 0.3 0.1% : newfile : restart #1 0.2 0.3% 1 0.2 0.3% : newfile : restart
-				# rm -rf audio/${name_audio}.flac &
-
-				# texto=''
-				# set +f
-
-				# #buscar o último e deletar || ao mesmo tempo que edita para melhor transcrição
-				# for envio in audio/${name_audio}_*flac;do
-				# 	sox audio/silencio.wav ${envio} audio/silencio.wav "${envio%.*}.wav"
-				# 	ffmpeg -y -i "${envio%.*}.wav" "${envio%.*}.flac"
-				# 	rm -f "${envio%.*}.wav"
-				# #	ultimo=${envio}
-				# done
-				# #rm -f ${ultimo}
-
-				# for envio in audio/${name_audio}_*flac;do
-				# 	transcricao=$(curl -s -X POST --data-binary @${envio} --user-agent 'Mozilla/5.0' --header 'Content-Type: audio/x-flac; rate=48000;' "https://www.google.com/speech-api/v2/recognize?output=json&lang=pt-BR&key=AIzaSyBOti4mM-6x9WDnZIjIeyEU21OpBXqWBgw&client=Mozilla/5.0" | jq '.result[].alternative[].transcript')
-				# 	rm -f "${envio}" &
-
-				# 	while read linha;do
-				# 		texto=${linha//\"/}
-				# 	done <<< "${transcricao,,}"
-
-				# 	texto_final+=${texto:+$texto\,\ }
-				# done
-				# set -f
-				# texto_final=${texto_final%\,*}
-
-				# texto_final="${texto_final:+$texto_final.}"
-
-				# #aplicando filtro de comandos:
-				# texto_final=${texto_final//vírgula/\,}
-				# texto_final=${texto_final// ponto final/\.}
-				# texto_final=${texto_final// ponto interrogação/\?}
-				# texto_final=${texto_final// ponto de interrogação/\?}
-				# texto_final=${texto_final// dois pontos/\:}
-				# texto_final=${texto_final// nova linha/\\n }
-				# texto_final=${texto_final// novo paragrafo/\\n\\n   }
-				# texto_final=${texto_final// paragrafo/\\n\\n   }
-				# texto_final=${texto_final// abre aspas/\"}
-				# texto_final=${texto_final// fecha aspas/\"}
-				# texto_final=${texto_final// reticencias/\.\.\.}
-				# texto_final=${texto_final//\,\,/\,}
-				# texto_final=${texto_final//\.\./\.}
+				#                         [ file ID ]         |          [ caminho até o arquivo ]
+				texto_final="$(transcrever "${message_voice_file_id[$id]}" "${PWD}/audio/${arquivo}" "${message_from_id[$id]}")"
 
 				Consulta_table audios
 				transcrever_audio=$valor
@@ -1010,7 +971,101 @@ for id in $(ShellBot.ListUpdates)
 						responder
 					}
 				}
-				
+
+				unset mensagem transcricao
+				# verificar se tem alguma mensão
+				[[ ${texto_final,,} =~ (duda|eduarda) ]] && {
+					minusc=${texto_final,,}
+				} || {
+					exit
+				}
+			}
+
+
+#--------------- transcrição de Música ---------------#
+			[[ ${message_audio_file_id[$id]} ]] && {
+				file_id=(${message_audio_file_id[$id]})
+				download_audio=0
+				ShellBot.getFile --file_id $file_id
+				[[ -d "${PWD}/audio" ]] || mkdir "${PWD}/audio"
+				ShellBot.downloadFile --file_path ${return[file_path]} --dir "${PWD}/audio"
+				file_id=''
+				arquivo=${return[file_path]##*/}
+				name_audio=${return[file_path]##*/}
+				name_audio=${name_audio%%.*}
+
+				#                       [ file ID ]          |          [ caminho até o arquivo ]
+				texto_final=$(transcrever "${message_audio_file_id[$id]}" "${PWD}/audio/${arquivo}" "${message_from_id[$id]}")
+
+				Consulta_table audios
+				transcrever_audio=$valor
+				ShellBot.getChatMember --chat_id ${message_chat_id[$id]} --user_id ${message_from_id[$id]}
+				[[ "${transcrever_audio}" = "1" || "${return[status]}" = "member" ]] && {
+					[[ ${texto_final} ]] && {
+						mensagem="transcrição:\n${texto_final}"
+						responder
+					} || {
+						while read -r linha; do
+							frase+=( "${linha}" )
+						done <<< $(printf "%s\n" não\ {consegui,pude}\ {ouvir,entender,escutar}\ {nada\ d,}o\ vídeo.)
+						mensagem="${frase[$[$RANDOM%${#frase[@]}]]}"
+						escrever
+						responder
+					}
+				}
+
+				unset mensagem transcricao
+				# verificar se tem alguma mensão
+				[[ ${texto_final,,} =~ (duda|eduarda) ]] && {
+					minusc=${texto_final,,}
+				} || {
+					exit
+				}
+			}
+
+#--------------- transcrição de Vídeo ---------------#
+			[[ ${message_video_file_id[$id]} ]] && {
+				file_id=(${message_video_file_id[$id]})
+				download_audio=0
+				ShellBot.getFile --file_id $file_id
+				[[ -d "${PWD}/video" ]] || mkdir "${PWD}/video"
+				ShellBot.downloadFile --file_path ${return[file_path]} --dir "${PWD}/video"
+				file_id=''
+				arquivo=${return[file_path]##*/}
+				name_video=${return[file_path]##*/}
+				name_video=${name_video%%.*}
+
+				#                       [ file ID ]          |          [ caminho até o arquivo ]
+				texto_final=$(transcrever "${message_video_file_id[$id]}" "${PWD}/video/${arquivo}" "${message_from_id[$id]}" "stop")
+
+				Consulta_table audios
+				transcrever_audio=$valor
+				ShellBot.getChatMember --chat_id ${message_chat_id[$id]} --user_id ${message_from_id[$id]}
+				[[ "${transcrever_audio}" = "1" || "${return[status]}" = "member" ]] && {
+					[[ ${texto_final} ]] && {
+						mensagem="transcrição:\n${texto_final}"
+						(
+							[[ ${message_video_duration[$id]} -le 300 ]] && {
+								ffmpeg -i "./video/${arquivo}" -vf subtitles="/home/fabriciocybershell/sessão_classificação/transcrição/${name_video}.srt" "./video/legendado_${arquivo}"
+								local_video_responder "./video/legendado_${arquivo}"
+
+								rm "./video/legendado_${arquivo}" "${PWD}/video/${arquivo}"
+							}
+
+							local_documento_responder "/home/fabriciocybershell/sessão_classificação/transcrição/${name_video}.srt"
+							rm "/home/fabriciocybershell/sessão_classificação/transcrição/${name_video}.srt"
+						)&
+						responder
+					} || {
+						while read -r linha; do
+							frase+=( "${linha}" )
+						done <<< $(printf "%s\n" não\ {consegui,pude}\ {ouvir,entender,escutar}\ {nada\ d,}o\ vídeo.)
+						mensagem="${frase[$[$RANDOM%${#frase[@]}]]}"
+						escrever
+						responder
+					}
+				}
+
 				unset mensagem transcricao
 				# verificar se tem alguma mensão
 				[[ ${texto_final,,} =~ (duda|eduarda) ]] && {
@@ -4644,8 +4699,7 @@ for id in $(ShellBot.ListUpdates)
 								  --allows_multiple_answers true
 				fixarbot
 			}
-	 #	}
-	 }
+	 	}
 		) &
 	done
 done

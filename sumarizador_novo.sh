@@ -133,7 +133,7 @@ done <<< $(echo -e "${somatoria[@]//#/\\n}")
 
 [[ "${@}" = *"--no"* ]] || {
 	porcent=$((${#final}*100))
-	porcent=$((${porcent:-1}/${#sent}))
+	porcent=$(bc <<< ${porcent:-1}/${#sent})
 	porcent=$((100-porcent))
 	echo -e "nível de redução: ${porcent/-/}%\n"
 }

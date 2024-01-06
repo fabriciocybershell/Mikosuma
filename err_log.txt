@@ -43,17 +43,13 @@ parte inicial:
 
 parte inicial:
 
-parte inicial:nytimes:
-
+parte inicial:
 
 
 noticia em falta [oobservador]: 
 
 parte inicial:
 
-parte inicial:nytimes:
-
-
 parte inicial:
 
 parte inicial:nytimes:
@@ -65,14 +61,9 @@ parte inicial:nytimes:
 
 
 parte inicial:
-
-parte inicial:nytimes:
-
 
 
 noticia em falta [arstechnica]: 
-
-parte inicial:
 
 parte inicial:nytimes:
 
@@ -89,6 +80,18 @@ err_log:
 
 parte inicial:nytimes:
 
+
+parte inicial:nytimes:
+
+
+parte inicial:nytimes:
+
+
+parte inicial:nytimes:
+
+
+
+noticia em falta [g1]: 
 
 parte inicial:nytimes:
 
@@ -99,19 +102,10 @@ err_log:nytimes:
 
 parte inicial:
 
-parte inicial:
-
-parte inicial:
-
-parte inicial:
-
 parte inicial:omgubuntu:
 
 
 parte inicial:
-
-
-noticia em falta [g1]: 
 
 parte inicial:omgubuntu:
 
@@ -122,6 +116,24 @@ parte inicial:omgubuntu:
 
 
 parte inicial:
+
+parte inicial:omgubuntu:
+
+
+parte inicial:
+
+parte inicial:omgubuntu:
+
+
+parte inicial:
+
+parte inicial:omgubuntu:
+
+
+parte inicial:
+
+
+noticia em falta [cnnbrasil]: 
 
 parte inicial:omgubuntu:
 
@@ -135,18 +147,6 @@ parte inicial:
 
 
 err_log:
-
-parte inicial:omgubuntu:
-
-
-
-noticia em falta [cnnbrasil]: 
-
-parte inicial:omgubuntu:
-
-
-parte inicial:omgubuntu:
-
 
 parte inicial:omgubuntu:
 
@@ -183,6 +183,9 @@ parte inicial:
 
 parte inicial:oobservador:
 
+
+
+noticia em falta [canaltech]: 
 
 parte inicial:
 
@@ -222,36 +225,48 @@ parte inicial:arstechnica:
 
 parte inicial:
 
-parte inicial:arstechnica:
+parte inicial:g1:
 
-
-parte inicial:
-
-parte inicial:arstechnica:
-
-
-parte inicial:
 
 parte inicial:arstechnica:
 
 
 parte inicial:
-
-parte inicial:arstechnica:
-
 
 parte inicial:g1:
 
 
-parte inicial:
-
 parte inicial:arstechnica:
 
+
+parte inicial:
 
 parte inicial:g1:
 
 
+parte inicial:arstechnica:
+
+
 parte inicial:
+
+parte inicial:g1:
+
+
+parte inicial:arstechnica:
+
+
+parte inicial:
+
+parte inicial:g1:
+
+
+parte inicial:arstechnica:
+
+
+parte inicial:
+
+parte inicial:g1:
+
 
 parte inicial:arstechnica:
 
@@ -260,42 +275,13 @@ parte inicial:arstechnica:
 err_log:arstechnica:
 
 
-parte inicial:g1:
+parte inicial:cnnbrasil:
 
 
 parte inicial:
 
 
 err_log:
-
-
-noticia em falta [canaltech]: 
-
-parte inicial:
-
-parte inicial:g1:
-
-
-parte inicial:cnnbrasil:
-
-
-parte inicial:
-
-parte inicial:g1:
-
-
-parte inicial:cnnbrasil:
-
-
-parte inicial:
-
-parte inicial:g1:
-
-
-parte inicial:cnnbrasil:
-
-
-parte inicial:
 
 parte inicial:g1:
 
@@ -339,8 +325,19 @@ parte inicial:
 
 parte inicial:
 
+parte inicial:cnnbrasil:
 
-err_log:
+
+parte inicial:
+
+parte inicial:
+
+parte inicial:cnnbrasil:
+
+
+parte inicial:
+
+parte inicial:
 
 parte inicial:cnnbrasil:
 
@@ -357,9 +354,8 @@ parte inicial:
 
 parte inicial:
 
-parte inicial:
 
-parte inicial:
+err_log:
 
 parte inicial:
 
@@ -378,29 +374,33 @@ err_log:
 
 parte inicial:
 
-parte inicial:
+parte inicial:canaltech:
+
 
 parte inicial:
+
+parte inicial:canaltech:
+
+
+parte inicial:
+
+parte inicial:canaltech:
+
+
+parte inicial:
+
+parte inicial:canaltech:
+
+
+parte inicial:
+
+parte inicial:canaltech:
+
 
 parte inicial:
 
 
 err_log:
-
-parte inicial:canaltech:
-
-
-parte inicial:canaltech:
-
-
-parte inicial:canaltech:
-
-
-parte inicial:canaltech:
-
-
-parte inicial:canaltech:
-
 
 parte inicial:canaltech:
 
