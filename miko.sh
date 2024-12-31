@@ -31,7 +31,7 @@
 #--------------------------------------------------------------------------------------------------------------
 #chave/token da duda/bot
 bot_token='865837947:AAGr7xSKOFZjONFBoeYszcH7zuhGHH65M1w' #duda principal
-#bot_token='1493740234:AAFDgrzANImOamdZ3bHbkiBYq0umqtKoQ68' # duda teste
+# bot_token='1493740234:AAFDgrzANImOamdZ3bHbkiBYq0umqtKoQ68' # duda teste
 #---------------------------
 
 # token de pagamentos stripe:
@@ -359,8 +359,8 @@ genero(){
     [[ "${compare3}" = "s" ]] && {
         [[ "${1}" = 3 && "${saida}" = "um" ]] && {
             saida="uns"
-        } || saida="${saida}s"
-    } || saida="${saida}"
+        } || echo "${saida}s"
+    } || echo "${saida}"
 }
 #-------------------------------------------------------------
 
@@ -419,17 +419,30 @@ checkcontinuity() {
 }
 
 transcrever(){
-	# transcrever arquivo
-	# criar túnel temporário de comunicação individual de retorno
-	mkfifo "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}"
-	# enviar caminho do arquivo + id para fila de transcrição:
-	printf "${2}:${3}:${1}:${4}" > "/home/fabriciocybershell/sessão_classificação/transcrição/envio_${3}_${1}"
-	# obter dados de retorno
-	local texto_final="$(< "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}")"
-	# deletar arquivo de resíduos.
-	[[ ${4} = "stop" ]] || rm -f "${2}" 
-	rm -f "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}"
-	echo "${texto_final}"
+	# transcrever "${message_voice_file_id[$id]}" "${PWD}/audio/${arquivo}" "${message_from_id[$id]}")
+
+	a=a;
+
+	# # transcrever arquivo
+	# # criar túnel temporário de comunicação individual de retorno
+	# # mkfifo "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}"
+	# # criar arquivo temporário de comunicação individual de retorno
+	# > "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}"
+	# # enviar caminho do arquivo + id para fila de transcrição:
+	# printf "${2}:${3}:${1}:${4}" > "/home/fabriciocybershell/sessão_classificação/transcrição/envio_${3}_${1}"
+	# # obter dados de retorno
+	# # local texto_final="$(< "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}")"
+	# for((i=0;i<=1200;i++));do
+	# 	[[ "$(< "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}")" ]] && break
+	# 	sleep 5s
+	# done
+
+	# local texto_final="$(< "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}")"
+
+	# # deletar arquivo de resíduos.
+	# [[ ${4} = "stop" ]] || rm -f "${2}" 
+	# rm -f "/home/fabriciocybershell/sessão_classificação/transcrição/recebimento_${3}_${1}"
+	# echo "${texto_final}"
 }
 
 #verificar se banco de dados existe, se não tiver, ele será criado
@@ -695,8 +708,17 @@ do
 
                 [[ "${message_text[$id]}" = *"/usuarios"* ]] && {
                 	deletar
-                	quantidade=$(ls dados | wc -l)
-                	mensagem="tem $quantidade usuários atualmente."
+                	contagem=0
+                	[[ -d "dados/" ]] && {
+	                	for data in dados/*;do
+	                		((contagem++))
+	                	done
+	                	# quantidade="$(ls dados | wc -l)"
+	                	quantidade="${contagem}"
+	                	mensagem="tem $quantidade usuários atualmente."
+                	}||{
+	                	mensagem="Lista de usuários não eocntrada!"                		
+                	}
                 	enviar
                 	sleep 4s
                 	deletarbot
@@ -705,11 +727,17 @@ do
 
 			#--- se usuário enviar mensagem ao entrar, será removido da lista de banimento ---#
 			#--- e sendo usado como gancho para o antiflood inteligente
-			[[ -a novomembro.txt ]] || > novomembro.txt
+			[[ -a "novomembro.txt" ]] || > ./novomembro.txt
 			(
 				#verificar padrões da mensagem para golpistas
-				fgrep -q "${message_from_id[$id]}" novomembro.txt && {
-					[[ ${minusc,,} =~ (r?\$|💰|⚠️|✅) && ${minusc} =~ [0-9]{1,} ]] && {
+				fgrep -q "${message_from_id[$id]}" ./novomembro.txt && {
+					# itens de análise, cada item encontrado é =1, se somados for maior ou igual a 2, é spam
+					contagem=0
+					[[ ${minusc,,} =~ ((r|R)?\$|💰|⚠️|✅|NFT) ]] && ((contagem++))
+					[[ ${minusc} =~ [0-9]{1,} ]] && ((contagem++))
+					[[ ${minusc} =~ https?\:\/\/ ]] && ((contagem++))
+
+					[[ "${contagem}" -ge 2 ]] && {
 						banir &
                         deletar &
                         mensagem="golpista/scan banido!"
@@ -717,10 +745,11 @@ do
 						sleep 6s
 						deletarbot
 					}
+					unset contagem
 				}
 
 				#verificar se ele esta no banco, e verificar se ele enviou algum spam
-				sed -i "/${message_from_id[$id]}/d" novomembro.txt
+				sed -i "/${message_from_id[$id]}/d" ./novomembro.txt
 				#verificar se a pessoa está floodando ou não
 				Consulta_table iflood
 				[[ "${valor}" = "1" ]] && {
@@ -884,59 +913,59 @@ do
 		} &
 
 #--------------- DETECTOR DE SPAMMERS POR IMAGEM, VÍDEO, GIF e STICKERS ---------------#
-			[[ ${message_sticker_thumb_file_id[$id]} ]] && file_id=${message_sticker_thumb_file_id[$id]} && spammer=1
-			[[ ${message_document_thumb_file_id[$id]} ]] && file_id=${message_document_thumb_file_id[$id]} && spammer=1
-			[[ ${message_video_thumb_file_id[$id]} ]] && file_id=${message_video_thumb_file_id[$id]} && spammer=1
-			[[ ${message_photo_file_id[$id]} ]] && file_id=${message_photo_file_id[$id]} && spammer=1
-			[[ $spammer -eq 1 ]] && {
-				spammer=0
-				Consulta_table spammers
-				detectar_spammers_fotos=$valor
-				[[ "$detectar_spammers_fotos" = "1" ]] && {
-					file_id=($file_id)
-					file_id=${file_id##*\|}
-					ShellBot.getFile --file_id $file_id
-					ShellBot.downloadFile --file_path ${return[file_path]} --dir $PWD
-					file_id=''
-					arquivo=${return[file_path]##*/}
-					banir=0
-					[[ $banir -eq 1 ]] && {
-						banir=0
-						banir
-						deletar
-						mensagem="bani um spammer :3"
-						enviar
-						sleep 10s
-						deletarbot
-					} || {
-						extrair_resultado=$(curl -s -F "image=@${arquivo}" -H "api-key: ${token_porn}" https://api.deepai.org/api/nsfw-detector)
-						nome=$(jq '.output.detections[].name' <<< "$extrair_resultado")
-						[[ "$nome" = *'credits'* ]] || {
-							certeza=$(jq '.output.nsfw_score' <<< "$extrair_resultado")
-							classificador=''
-							[[ "${nome,,}" = *"breast"* ]] && classificador+="mamilo "
-							[[ "${nome,,}" = *"genitalia"* ]] && classificador+="genital "
-							[[ "${nome,,}" = *"buttocks"* ]] && classificador+="nadega "
-							[[ "${nome,,}" = *"covered"* ]] && classificador+="coberta, mas decote visível."
-							[[ "${nome,,}" = *"exposed"* ]] && classificador+="exposta."
-							[[ "$classificador" && "${certeza:2:2}" > "49" || "${certeza:2:2}" > "60" ]] && {
-								deletar
-								mensagem="@admin, *conteúdo pornográfico encontrado*\n\n*detectado (gênero removido):*\n${classificador:-não identificado}\n"
-								classificador=''
-								[[ ${message_from_username[$id]} ]] && mensagem+="\n usuário: @${message_from_username[$id]}"
-								[[ ${message_from_username[$id]} ]] || mensagem+="\n usuário: ${message_new_chat_member_first_name[$id]}"
-								enviar "$edit"
-								sleep 5m
-								deletarbot
-							}
-						}
-					}
-					rm -rf $arquivo
-					file_id=''
-					classificador=''
-				}
-				rm -rf $arquivo
-			}
+			# [[ ${message_sticker_thumb_file_id[$id]} ]] && file_id=${message_sticker_thumb_file_id[$id]} && spammer=1
+			# [[ ${message_document_thumb_file_id[$id]} ]] && file_id=${message_document_thumb_file_id[$id]} && spammer=1
+			# [[ ${message_video_thumb_file_id[$id]} ]] && file_id=${message_video_thumb_file_id[$id]} && spammer=1
+			# [[ ${message_photo_file_id[$id]} ]] && file_id=${message_photo_file_id[$id]} && spammer=1
+			# [[ $spammer -eq 1 ]] && {
+			# 	spammer=0
+			# 	Consulta_table spammers
+			# 	detectar_spammers_fotos=$valor
+			# 	[[ "$detectar_spammers_fotos" = "1" ]] && {
+			# 		file_id=($file_id)
+			# 		file_id=${file_id##*\|}
+			# 		ShellBot.getFile --file_id $file_id
+			# 		ShellBot.downloadFile --file_path ${return[file_path]} --dir $PWD
+			# 		file_id=''
+			# 		arquivo=${return[file_path]##*/}
+			# 		banir=0
+			# 		[[ $banir -eq 1 ]] && {
+			# 			banir=0
+			# 			banir
+			# 			deletar
+			# 			mensagem="bani um spammer :3"
+			# 			enviar
+			# 			sleep 10s
+			# 			deletarbot
+			# 		} || {
+			# 			extrair_resultado=$(curl -s -F "image=@${arquivo}" -H "api-key: ${token_porn}" https://api.deepai.org/api/nsfw-detector)
+			# 			nome=$(jq '.output.detections[].name' <<< "$extrair_resultado")
+			# 			[[ "$nome" = *'credits'* ]] || {
+			# 				certeza=$(jq '.output.nsfw_score' <<< "$extrair_resultado")
+			# 				classificador=''
+			# 				[[ "${nome,,}" = *"breast"* ]] && classificador+="mamilo "
+			# 				[[ "${nome,,}" = *"genitalia"* ]] && classificador+="genital "
+			# 				[[ "${nome,,}" = *"buttocks"* ]] && classificador+="nadega "
+			# 				[[ "${nome,,}" = *"covered"* ]] && classificador+="coberta, mas decote visível."
+			# 				[[ "${nome,,}" = *"exposed"* ]] && classificador+="exposta."
+			# 				[[ "$classificador" && "${certeza:2:2}" > "49" || "${certeza:2:2}" > "60" ]] && {
+			# 					deletar
+			# 					mensagem="@admin, *conteúdo pornográfico encontrado*\n\n*detectado (gênero removido):*\n${classificador:-não identificado}\n"
+			# 					classificador=''
+			# 					[[ ${message_from_username[$id]} ]] && mensagem+="\n usuário: @${message_from_username[$id]}"
+			# 					[[ ${message_from_username[$id]} ]] || mensagem+="\n usuário: ${message_new_chat_member_first_name[$id]}"
+			# 					enviar "$edit"
+			# 					sleep 5m
+			# 					deletarbot
+			# 				}
+			# 			}
+			# 		}
+			# 		rm -rf $arquivo
+			# 		file_id=''
+			# 		classificador=''
+			# 	}
+			# 	rm -rf $arquivo
+			# }
 
 #--------------- transcrição de áudio ---------------#
 			[[ ${message_voice_file_id[$id]} ]] && {
@@ -956,19 +985,23 @@ do
 				texto_final="$(transcrever "${message_voice_file_id[$id]}" "${PWD}/audio/${arquivo}" "${message_from_id[$id]}")"
 
 				Consulta_table audios
-				transcrever_audio=$valor
-				ShellBot.getChatMember --chat_id ${message_chat_id[$id]} --user_id ${message_from_id[$id]}
+				transcrever_audio="${valor}"
+				ShellBot.getChatMember --chat_id "${message_chat_id[$id]}" --user_id "${message_from_id[$id]}"
 				[[ "$transcrever_audio" = "1" || "${return[status]}" = "member" ]] && {
-					[[ ${texto_final} ]] && {
+					[[ "${texto_final}" ]] && {
 						mensagem="transcrição:\n${texto_final}"
 						responder
 					} || {
 						while read -r linha; do
 							frase+=( "${linha}" )
-						done <<< $(printf "%s\n" não\ {consegui,pude}\ {ouvir,entender,escutar}\ {nada\ d,}o\ audio.)
+						done <<< "$(printf "%s\n" não\ {consegui,pude}\ {ouvir,entender,escutar}\ {nada\ d,}o\ audio.)"
 						mensagem="${frase[$[$RANDOM%${#frase[@]}]]}"
-						escrever
-						responder
+						[[ "${mensagem}" ]] && {
+							escrever
+							responder
+							sleep 10s
+							deletarbot
+						}
 					}
 				}
 
@@ -996,7 +1029,6 @@ do
 
 				#                       [ file ID ]          |          [ caminho até o arquivo ]
 				texto_final=$(transcrever "${message_audio_file_id[$id]}" "${PWD}/audio/${arquivo}" "${message_from_id[$id]}")
-
 				Consulta_table audios
 				transcrever_audio=$valor
 				ShellBot.getChatMember --chat_id ${message_chat_id[$id]} --user_id ${message_from_id[$id]}
@@ -1005,7 +1037,7 @@ do
 						mensagem="transcrição:\n${texto_final}"
 						responder
 					} || {
-						while read -r linha; do
+						while read -r linha || [[ -n "${linha}" ]]; do
 							frase+=( "${linha}" )
 						done <<< $(printf "%s\n" não\ {consegui,pude}\ {ouvir,entender,escutar}\ {nada\ d,}o\ vídeo.)
 						mensagem="${frase[$[$RANDOM%${#frase[@]}]]}"

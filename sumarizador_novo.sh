@@ -60,15 +60,15 @@ cort(){
 
 num=0
 while read sentenca;do
-	[[ $sentenca ]] && {
-		[[ "$sentenca" = *'“'* || "$sentenca" = *'”'*  || "$sentenca" = *'"'* || "$sentenca" = *':'* ]] && {
-			[[ $segundo ]] && {
-				array[$num]="${primeiro} ${sentenca}"
-				array_tratado[$num]="${primeiro} ${sentenca}"
+	[[ ${sentenca} ]] && {
+		[[ "$sentenca" =~ (\“|\”|\:) ]] && {
+			[[ ${segundo} ]] && {
+				array[${num}]="${primeiro} ${sentenca}"
+				array_tratado[${num}]="${primeiro} ${sentenca}"
 				num=$((num+1))
 				segundo=''
 			} || {
-				primeiro=${sentenca}
+				primeiro="${sentenca}"
 				segundo=1
 			}
 		} || {

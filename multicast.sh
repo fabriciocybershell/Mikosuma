@@ -1,5 +1,5 @@
 #! /bin/bash
-
+exit
 # limpar os diretórios de produção de conteúdo
 
 echo "$(< consulta.lil)" > anterior.lil
