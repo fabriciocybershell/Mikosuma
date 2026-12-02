@@ -6,6 +6,11 @@
 
 **eduarda** é um projeto de bot para telegram, capaz de ajudar e facilitar o gerenciamento automático grupo quase por completo, utilizando linguagem natural e poucos comandos para permitir melhor interação dela com os membros do grupo, agindo similar a uma humana comum. 
 
+AVISO: este repósitório acabou ficando completamente parado por muito tempo por motivos pessoais. de lá pra cá, minhas capacidades evoluiram muito e percebi que o código da duda, apesar de boas intenções, estava uma porcaria bagunçada. e agora com essas coisas de LLM e afins, cogitei adiciona-los a ela para preencher lacunas de interações que ela não tem.
+Dito isso, preciso refatorar todo o código corrigindo as diversas falhas de segurança que encontrei com o conhecimento que possuo atualmente, e posteriormente, irei adicionar capacidades de implementar via arquivo de configuração consumos de APIs locais e remotos fornecendo link e chave do mesmo (e como eu mesmo rodo ela no meu servidor pessoal, irei implementar API local).
+
+No mais, é isso. a Duda não ficou abandonada realmente, apenas em hiato por tempo indeterminado. mas agora consegui logar no git novamente neste repo com meu fossil, então posso começar a trabalhar em breve nela novamente.
+
 este algoritmo é capaz de realizar as seguntes ações:
 
 1. atender novos integrandes;"
