@@ -41,25 +41,25 @@ cort(){
 		rm "$2"
 		cort "$(< ${2%.*}.txt)"
 		rm "${2%.*}.txt"
-		cort=${cort//\./\.\\n}
-		cort=${cort//\?/\?\\n}
-		cort=${cort//\!/\!\\n}
+		cort="${cort//\./\.\\n}"
+		cort="${cort//\?/\?\\n}"
+		cort="${cort//\!/\!\\n}"
 		sent=$(echo -e "$cort")
 	}
 	arquivo=${2%.*}
 } || {
 	cort "$1"
-	cort=${cort//\./\.\\n}
-	cort=${cort//\?/\?\\n}
-	cort=${cort//\!/\!\\n}
-	sent=$(echo -e "$cort")
-	arquivo=${1%.*}
+	cort="${cort//\./\.\\n}"
+	cort="${cort//\?/\?\\n}"
+	cort="${cort//\!/\!\\n}"
+	sent="$(echo -e "$cort")"
+	arquivo="${1%.*}"
 }
 
 #echo "fase:1"
 
 num=0
-while read sentenca;do
+while IFS= read -r sentenca [[ -n "${sentenca}" ]];do
 	[[ ${sentenca} ]] && {
 		[[ "$sentenca" =~ (\“|\”|\:) ]] && {
 			[[ ${segundo} ]] && {
@@ -77,7 +77,7 @@ while read sentenca;do
 			num=$((num+1))
 		}
 	}
-done <<< $sent
+done <<< "${sent}"
 
 #echo "fase:2"
 
@@ -121,13 +121,13 @@ media=$((media+part))
 #echo "fase:6"
 final=''
 
-while read linha;do
+while IFS= read -r linha || [[ -n "${linha}" ]];do
 	[[ "${linha%%:*}" =~ ^[0-9]{1,}$ ]] && {
 		[[ ${linha%%:*} -ge $media ]] && {
 			final+="${linha#*:}\n"
 		}
 	}
-done <<< $(echo -e "${somatoria[@]//#/\\n}")
+done <<< "$(echo -e "${somatoria[@]//#/\\n}")"
 
 #echo "fase:7"
 

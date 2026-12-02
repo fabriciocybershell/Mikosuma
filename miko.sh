@@ -727,13 +727,13 @@ do
 
 			#--- se usuário enviar mensagem ao entrar, será removido da lista de banimento ---#
 			#--- e sendo usado como gancho para o antiflood inteligente
-			[[ -a "novomembro.txt" ]] || > ./novomembro.txt
+			[[ -e "novomembro.txt" ]] || > ./novomembro.txt
 			(
 				#verificar padrões da mensagem para golpistas
-				fgrep -q "${message_from_id[$id]}" ./novomembro.txt && {
+				grep -F -q "${message_from_id[$id]}" ./novomembro.txt && {
 					# itens de análise, cada item encontrado é =1, se somados for maior ou igual a 2, é spam
 					contagem=0
-					[[ ${minusc,,} =~ ((r|R)?\$|💰|⚠️|✅|NFT) ]] && ((contagem++))
+					[[ ${minusc,,} =~ ((r|R)?\$|💰|⚠️|✅|nft|pay|bet) ]] && ((contagem++))
 					[[ ${minusc} =~ [0-9]{1,} ]] && ((contagem++))
 					[[ ${minusc} =~ https?\:\/\/ ]] && ((contagem++))
 
@@ -970,14 +970,14 @@ do
 #--------------- transcrição de áudio ---------------#
 			[[ ${message_voice_file_id[$id]} ]] && {
 				file_id=(${message_voice_file_id[$id]//|/ })
-				file_id=${file_id[0]}
+				file_id="${file_id[0]}"
 				download_audio=0
 				ShellBot.getFile --file_id $file_id
-				ShellBot.downloadFile --file_path ${return[file_path]} --dir "${PWD}/audio"
+				ShellBot.downloadFile --file_path "${return[file_path]}" --dir "${PWD}/audio"
 				file_id=''
-				arquivo=${return[file_path]##*/}
-				name_audio=${return[file_path]##*/}
-				name_audio=${name_audio%%.*}
+				arquivo="${return[file_path]##*/}"
+				name_audio="${return[file_path]##*/}"
+				name_audio="${name_audio%%.*}"
 
 				echo "file id voice: ${message_voice_file_id[$id]}"
 
@@ -988,30 +988,31 @@ do
 				transcrever_audio="${valor}"
 				ShellBot.getChatMember --chat_id "${message_chat_id[$id]}" --user_id "${message_from_id[$id]}"
 				[[ "$transcrever_audio" = "1" || "${return[status]}" = "member" ]] && {
-					[[ "${texto_final}" ]] && {
+					if [[ "${texto_final}" ]];then
 						mensagem="transcrição:\n${texto_final}"
 						responder
-					} || {
+					else
 						while read -r linha; do
 							frase+=( "${linha}" )
 						done <<< "$(printf "%s\n" não\ {consegui,pude}\ {ouvir,entender,escutar}\ {nada\ d,}o\ audio.)"
-						mensagem="${frase[$[$RANDOM%${#frase[@]}]]}"
+						mensagem="${frase[$((RANDOM%${#frase[@]}))]}"
 						[[ "${mensagem}" ]] && {
 							escrever
 							responder
 							sleep 10s
 							deletarbot
 						}
-					}
+					fi
 				}
+
 
 				unset mensagem transcricao
 				# verificar se tem alguma mensão
-				[[ ${texto_final,,} =~ (duda|eduarda) ]] && {
+				if [[ ${texto_final,,} =~ (duda|eduarda) ]];then
 					minusc=${texto_final,,}
-				} || {
+				else
 					exit
-				}
+				fi
 			}
 
 
@@ -1843,7 +1844,7 @@ do
 				enviar
 
 				echo "dialogo;;;;;;;;;;;" > guia/${message_from_id[$id]}_interagindo.guiado
-				valor=$[$RANDOM%3+1]
+				valor="$((RANDOM%3+1))"
 				[[ $valor = 1 ]] && mensagem="oi ${message_from_first_name[$id]}, como você esta ?"
 				[[ $valor = 2 ]] && mensagem="esta tendo um dia difícil ?"
 				[[ $valor = 3 ]] && mensagem="você gosta de assistir séries ou animes ?"
@@ -1856,31 +1857,31 @@ do
 			}
 
 			[[ "${minusc}" = "/configurar_podcast"* && "${casar}" = "0" ]] && {
-				while IFS=':' read F1 F2 F3;do
-					[[ ${message_from_id[$id]} = "${F1}" && "${F2%%\;*}" = "podcast" ]] && {
+				while IFS=':' read -r F1 F2 F3;do
+					[[ "${message_from_id[$id]}" = "${F1}" && "${F2%%\;*}" = "podcast" ]] && {
 						status='liberado'
 						break
 					}
-				done < NNbcc714e1e457b2db7bedb17f438493371b5acec8abbed92686.ahuqdib
+				done < "./NNbcc714e1e457b2db7bedb17f438493371b5acec8abbed92686.ahuqdib"
 
 				#escolher as fontes que a pessoa deseja, e ir marcando no arquivo
 				[[ $status = "liberado" ]] && {
-					echo "podcast;;;;;;;;;;;" > guia/${message_from_id[$id]}_interagindo.guiado
+					echo "podcast;;;;;;;;;;;" > "guia/${message_from_id[$id]}_interagindo.guiado"
 					sites=''
 					val=0
 					num=1
-					while IFS="/" read F1 F2 F3 F4 F5;do
+					while IFS="/" read -r F1 F2 F3 F4 F5;do
 						[[ "$val" = 2 ]] && {
-							num=$((num+1))
+							num="$((num+1))"
 							val=0
 						}
-						IFS='.' read D1 D2 D3 <<< "${F4}"
+						IFS='.' read -r D1 D2 D3 <<< "${F4}"
    	 					[[ "${D1}" = "www" ]] && dominio="${D2}" || dominio="${D1}"
    	 					[[ $dominio ]] && {
 							ShellBot.InlineKeyboardButton --button 'sites' --line ${num} --text "《 ${dominio} 》" --callback_data "${dominio}"
-							val=$((val+1))
+							val="$((val+1))"
    	 					}
-					done < sites.url
+					done < "./sites.url"
 					ShellBot.InlineKeyboardButton --button 'sites' --line $((num+1)) --text "📃 resetar 📃" --callback_data "RESET"
 					keyboard1="$(ShellBot.InlineKeyboardMarkup -b 'sites')"
 					mensagem="_selecione os botões de sites na qual você deseja escolher para seu podcast (ao clicar, espere ele processar). instruções serão mostradas após a primeira escolha._"
@@ -1897,7 +1898,7 @@ do
 			#pedir pagamento [gerar fatura]
 			[[ "$minusc" = "/doar"* && "${casar}" = "0" ]] && {
                 casar=1
-                mensagem="aqui esta meu pix :D\n\npix: d714740a-35be-40a9-80de-5343a1409325 👀"
+                mensagem="aqui esta meu pix :D\n\npix: ************************ 👀"
                 responder
 #				IFS=' ' read F1 F2 <<< "${message_text[$id],,}"
 #				[[ "$F2" ]] && {
@@ -2327,7 +2328,7 @@ do
 				[[ "${return[status]}" = "creator" ]] && dita=1
 				[[ "$dita" = "1" ]] && {
 					tratar=${message_text[$id]}
-					IFS=' ' read f1 f2 <<< "${tratar}"
+					IFS=' ' read -r _ f2 <<< "${tratar}"
 					Update_table "$f2" 28
 					mensagem="link do canal adicionado"
 					responder
@@ -2382,11 +2383,11 @@ do
 					./multicast.sh
 					lista="$(< consulta.lil)"
 					data=$(date +%D)
-					while IFS=':' read F1 F2 F3 F4 F5 F6; do
+					while IFS=':' read -r F1 F2 F3 F4 F5 F6; do
 						(
-							IFS=';' read D1 D2 D3 D4 <<< "${F6}"
+							IFS=';' read -r D1 D2 D3 D4 <<< "${F6}"
 
-							while IFS=';' read C1 C2 C3;do
+							while IFS=';' read -r C1 C2 C3;do
 								[[ "${D1}" = "${C1}" ]] && {
 									D1="${D1};${C2}" 
 									T1=${C3%%\/*}
@@ -3806,26 +3807,28 @@ do
 				casar=1
 				[[ "${message_reply_to_message_from_id[$id]}" ]] && {
 					ShellBot.getChatMember --chat_id ${message_chat_id[$id]} --user_id ${message_from_id[$id]}
-					[[ "${return[status]}" = "administrator" ]] || [[ "${return[status]}" = "creator" ]] && {
-						valor=$(cat pontos/pontos${message_reply_to_message_from_id[$id]}.${message_chat_id[$id]})
+					[[ "${return[status]}" = "administrator" ]] || {
+						if [[ "${return[status]}" = "creator" ]];then
+							valor="$(< "pontos/pontos${message_reply_to_message_from_id[$id]}.${message_chat_id[$id]}")"
 
-						[[ "$valor" ]] && {
-							valor=$(cut -d ":" -f1 <<< "$valor")
-						}
-						[[ "$valor" ]] || {
-							> pontos/pontos${message_reply_to_message_from_id[$id]}.${message_chat_id[$id]}
-							valor=0
-						}
-						adicional=${message_text[$id]}
-						adicional=$(cut -d "#" -f2 <<< "${adicional/xp /#}")
-						valor=$(($valor-$adicional))
-						echo "$valor:${message_reply_to_message_from_first_name[$id]}" > pontos/pontos${message_reply_to_message_from_id[$id]}.${message_chat_id[$id]}
-						mensagem="valor retirado, atual: $valor"
-						responder
-					} || {
-						mensagem="você não é administrador, não pode dar pontuações para si mesmo."
-						escrever
-						responder
+							[[ "$valor" ]] && {
+								valor=$(cut -d ":" -f1 <<< "$valor")
+							}
+							[[ "$valor" ]] || {
+								: > "pontos/pontos${message_reply_to_message_from_id[$id]}.${message_chat_id[$id]}"
+								valor=0
+							}
+							adicional=${message_text[$id]}
+							adicional=$(cut -d "#" -f2 <<< "${adicional/xp /#}")
+							valor=$(($valor-$adicional))
+							echo "$valor:${message_reply_to_message_from_first_name[$id]}" > pontos/pontos${message_reply_to_message_from_id[$id]}.${message_chat_id[$id]}
+							mensagem="valor retirado, atual: $valor"
+							responder
+						else
+							mensagem="você não é administrador, não pode dar pontuações para si mesmo."
+							escrever
+							responder
+						fi
 					}
 				}
 			}
@@ -3887,50 +3890,50 @@ do
 
 			}
 
-			[[ "$minusc" =~ (diga|fal(a|e)|di(z|ga))\:? && "${mencionar}" = "1" && "${casar}" = "0" ]] && {
+			[[ "${minusc}" =~ (diga|fal(a|e)|di(z|ga))\:? && "${mencionar}" = "1" && "${casar}" = "0" ]] && {
                 casar=1
-                termo=${BASH_REMATCH[0]}
+                termo="${BASH_REMATCH[0]}"
                 ${voice} "${minusc#*$termo}" "${message_from_id[$id]}"
-                ffmpeg -i ${message_from_id[$id]}.mp3 -c:a libopus -ac 1 ${message_from_id[$id]}.ogg
-                rm -rf ${message_from_id[$id]}.mp3
-                audio ${message_from_id[$id]}.ogg 6 "$resp"
-                rm -rf ${message_from_id[$id]}.ogg
+                ffmpeg -i "${message_from_id[$id]}.mp3" -c:a libopus -ac 1 "${message_from_id[$id]}.ogg"
+                rm -rf "${message_from_id[$id]}.mp3"
+                audio "${message_from_id[$id]}.ogg" 6 "${resp}"
+                rm -rf "${message_from_id[$id]}.ogg"
 	        }
 
-			[[ "$minusc" = *"ranking"* && "${casar}" = "0" ]] && {
+			[[ "${minusc}" = *"ranking"* && "${casar}" = "0" ]] && {
 				casar=1
 				#lista=$(ls pontos | fgrep "${message_chat_id[$id]/-/}")
 				for dados in pontos/*;do
-					IFS=":" read F1 F2 <<< "$(< ${dados})"
+					IFS=":" read -r F1 F2 <<< "$(< "${dados}")"
 					[[ "${dados}" = *"${message_chat_id[$id]/-/}"* && "${F1}" = "0" ]] || {
-						rank+=$(< pontos/$dados)
+						rank+="$(< "./pontos/${dados}")"
 						rank+="\n"
 					}
 				done
-				ranking=$(echo -e "${rank//-/ }" | sort -gr | head -n 15)
-				mensagem="ranking(15 primeiros):\n$ranking"
+				ranking="$(echo -e "${rank//-/ }" | sort -gr | head -n 15)"
+				mensagem="ranking(15 primeiros):\n${ranking}"
 				responder
 			}
 
-		[[ "$minusc" =~ (resum(e|a|o|ir)) && "${casar}" = "0" ]] && {
+		[[ "${minusc}" =~ (resum(e|a|o|ir)) && "${casar}" = "0" ]] && {
 			casar=1
 			chave=0
-			[[ "${message_reply_to_message_document_file_name[$id]}" && "$chave" = "0" ]] && {
+			if [[ "${message_reply_to_message_document_file_name[$id]}" && "$chave" = "0" ]];then
 				chave=1
 				[[ "#${message_from_id[$id]}#" =~ (#684211615#|#751726036#|#753755460#) ]] && {
 					mensagem="baixando documento [${message_reply_to_message_document_file_name[$id]##*\.}] ..."
 					responder
-					edicao=${return[message_id]}
-					[[ ${message_reply_to_message_document_file_id[$id]} ]] && file_id=${message_reply_to_message_document_file_id[$id]}
-					[[ -a resumir ]] || mkdir resumir
-					ShellBot.getFile --file_id $file_id
-					ShellBot.downloadFile --file_path ${return[file_path]} --dir $PWD/resumir
-					arquivo="$PWD/resumir/${return[file_path]##*/}"
-					ShellBot.editMessageText --chat_id ${message_reply_to_message_chat_id[$id]} --message_id $edicao --text "processando ...\neste processo pode demorar por volta de [7] a [20] minutos, dependendo do tamanho do arquivo."
+					edicao="${return[message_id]}"
+					[[ "${message_reply_to_message_document_file_id[$id]}" ]] && file_id="${message_reply_to_message_document_file_id[$id]}"
+					[[ -d "./resumir/" ]] || mkdir "./resumir/"
+					ShellBot.getFile --file_id "${file_id}"
+					ShellBot.downloadFile --file_path "${return[file_path]}" --dir "${PWD}/resumir"
+					arquivo="${PWD}/resumir/${return[file_path]##*/}"
+					ShellBot.editMessageText --chat_id "${message_reply_to_message_chat_id[$id]}" --message_id ${edicao} --text "processando ...\neste processo pode demorar por volta de [7] a [20] minutos, dependendo do tamanho do arquivo."
 					./sumarizador_novo.sh -a "${arquivo}"
 					rm -rf "resumir/${arquivo}"
 					deletarbot
-					local_documento "${arquivo%.*}.txt" "$resp" || {
+					local_documento "${arquivo%.*}.txt" "${resp}" || {
 						mensagem="erro!\ndocumento muito grande para mandar, ou alguma falha ocorreu no processo."
 						enviar
 					}
@@ -3938,7 +3941,7 @@ do
 					mensagem="recurso ainda não disponível, status: em fase de teste."
 					enviar
 				}
-			} || {
+			else
 				mensagem="resumindo ..."
 				responder
 				[[ "${message_reply_to_message_text[$id]}" =~ https? && "$chave" = "0" ]] && {
@@ -3951,20 +3954,20 @@ do
 					}
 				}
 
-				[[ ${message_reply_to_message_text[$id]} && "$chave" = "0" ]] && {
+				[[ "${message_reply_to_message_text[$id]}" && "$chave" = "0" ]] && {
 					chave=1
 					editar "$(./sumarizador_novo.sh "${message_reply_to_message_text[$id]//\\n/}")"
 					#local_documento "resumir/${message_date[$id]}.txt"
 					#rm -rf "resumir/${message_date[$id]}.txt"
 				}
 
-				[[ ${message_reply_to_message_text[$id]} && "$chave" = "1" ]] || {
+				[[ "${message_reply_to_message_text[$id]}" && "$chave" = "1" ]] || {
 					chave=1
 					[[ ${message_text[$id]} ]] && {
 						editar "$(./sumarizador_novo.sh "${message_reply_to_message_text[$id]//\\n/}")"
 					}
 				}
-			}
+			fi
 		}
 
 		[[ "$minusc" =~ (l(e|ê)(ia|r)|narr(ar?|e)).*(mim|eu) && "${casar}" = "0" ]] && {
@@ -4000,10 +4003,10 @@ do
 			inter=${BASH_REMATCH[5]}
 			habilidade=${BASH_REMATCH[4]:-$inter}
 			topico=${BASH_REMATCH[2]}
-			tipo=$[${#habilidade}-1]
+			tipo="$((${#habilidade}-1))"
 			[[ "${topico// /}" = "era" ]] && {
 				[[ "${habilidade:$tipo:1}" = "r" ]] && {
-					escolha=$[$RANDOM%4]
+					escolha="$(($RANDOM%4))"
 					[[ $escolha -eq 0 ]] && mensagem="como era ser $(genero "3" "${habilidade}") ${habilidade} ?, poderia nos compartilhar suas experiências ?"
 					[[ $escolha -eq 1 ]] && mensagem="você ganhava quanto sendo $(genero "3" "${habilidade}") ${habilidade} ?"
 					[[ $escolha -eq 2 ]] && mensagem="você gostava de ser $(genero "3" "${habilidade}") ${habilidade} ?"
@@ -4011,7 +4014,7 @@ do
 					escrever
 					enviar
 				} || {
-					escolha=$[$RANDOM%3]
+					escolha="$(($RANDOM%3))"
 					[[ $escolha -eq 0 ]] && mensagem="você gostava de ser $(genero "3" "${habilidade}") ${habilidade} ?"
 					[[ $escolha -eq 1 ]] && mensagem="eu nunca fui $(genero "3" "${habilidade}") ${habilidade}. como é ?"
 					[[ $escolha -eq 2 ]] && mensagem="e você gostou de ser $(genero "3" "${habilidade}") ${habilidade} ?"
@@ -4147,12 +4150,12 @@ do
 					responder
 					wget -o "${message_from_id[$id]}" --spider "${encurtado}"
 					#[[ $(< "${message_from_id[$id]}") =~ (l|L)oca(te|lização):\ ([^\ ]*)  ]] && editar "$(jq -R -r @uri <<< "${BASH_REMATCH[3]}")"
-					while read linha;do
+					while read -r linha;do
 						#buscando por links
 						[[ ${linha} =~ (l|L)oca(te|lização):\ (https?:[^(\ |$|\")]+) ]] && link=${BASH_REMATCH[3]}
-					done < ${message_from_id[$id]}
+					done < "./${message_from_id[$id]}"
 					editar "$(jq -R -r @uri <<< "${link}")"
-					rm ${message_from_id[$id]} &
+					rm "./${message_from_id[$id]}" &
             	}
 			}
 
@@ -4551,7 +4554,7 @@ do
 
 			[[ "$minusc" =~ ((chap|drog|noi|do)(a|i)da|maluca) && "${casar}" = "0" ]] && {
 				casar=1
-					mensagem="ainda bem, pois seu eu fosse você, estaria pior 🙃"
+					mensagem="ainda bem, pois se eu fosse você, estaria pior 🙃"
 					escrever
 					responder
 					sleep 3s
@@ -4719,18 +4722,84 @@ do
 				esac
 			}
 
-			[[ "$minusc" = *"faça uma enquete"* && "${casar}" = "0" ]] && {
+			if [[ "${minusc}" =~ (faça|crie).+enquete && "${casar}" = "0" ]];then
 				casar=1
 				mensagem="ok, vou criar uma enquete ..."
 				enviar
-				questoes='["php", "JavaScript", "shellscript", "java", "rust", "c", "c++", "Csharp", "mysql", "outros ..."]'
-				ShellBot.sendPoll --chat_id ${message_chat_id[$id]} \
-								  --question "escolha as linguagens que você utiliza:" \
-								  --options "$questoes" \
-								  --is_anonymous false \
-								  --allows_multiple_answers true
-				fixarbot
-			}
+				# limpando pedido da mensagem:
+				pedido="${minusc##*sobre}"
+				anonimo=
+				multipla_escolha=
+				quiz=
+				[[ "${minusc}" =~ an(o|ô)nim(o|a) ]] && anonimo=true
+				[[ "${minusc}" =~ m(u|ú)ltipla ]] && multipla_escolha=true
+				# questoes='["php", "JavaScript", "shellscript", "java", "rust", "c", "c++", "Csharp", "mysql", "outros ..."]'
+				modelo="qwen2.5-coder:3b"
+				if [[ "${minusc}" = *"quiz"* ]];then
+					quiz="true"
+					IFS='|' read titulo OPT1 OPT2 OPT3 OPT4 OPT5 OPT6 OPT7 OPT8 OPT9 OPT10 trash <<< "$(ollama run "${modelo}" "crie uma enquete de quiz de no máximo 10 seleções, a primeira deve ser o título da enquete, a segunda a opção verdadeira, exemplo se for a segunda '2', neste formato: 'titulo|correct option|option1|option2|option3...|option10', sem quebra de linha, não retorne nada além disso. tópico da enquete: '${pedido}'")"
+					questoes="${OPT2:+\"$OPT2\",}${OPT3:+\"$OPT3\",}${OPT4:+\"$OPT4\",}${OPT5:+\"$OPT5\",}${OPT6:+\"$OPT6\",}${OPT7:+\"$OPT7\",}${OPT8:+\"$OPT8\",}${OPT9:+\"$OPT9\",}${OPT10:+\"$OPT10\",}"
+					option=( ${OPT2:+\"$OPT2\"} ${OPT3:+\"$OPT3\"} ${OPT4:+\"$OPT4\"} ${OPT5:+\"$OPT5\"} ${OPT6:+\"$OPT6\"} ${OPT7:+\"$OPT7\"} ${OPT8:+\"$OPT8\"} ${OPT9:+\"$OPT9\"} ${OPT10:+\"$OPT10\"} )
+					questoes="${questoes%,*}"
+					questoes="[${questoes//\"\"/\"}]"
+					ShellBot.sendPoll --chat_id "${message_chat_id[$id]}" \
+									  --question "${titulo//\"}" \
+									  --options "${questoes}" \
+									  --is_anonymous "${anonimo:-false}" \
+									  --allows_multiple_answers "${multipla_escolha:-false}" \
+									  --type 'quiz' \
+									  --correct_option_id ${option[$OPT1]//\"\"/\"} && fixarbot || {
+									  	mensagem="Não consegui, desculpe."
+									  	enviar
+									  }
+				else
+					IFS='|' read titulo OPT1 OPT2 OPT3 OPT4 OPT5 OPT6 OPT7 OPT8 OPT9 OPT10 trash <<< "$(ollama run "${modelo}" "crie uma enquete de no máximo 10 seleções, a primeira deve ser o título da enquete, neste formato: 'titulo|option1|option2|option3...|option10', sem quebra de linha, não retorne nada além disso. tópico da enquete: '${pedido}'")"
+					questoes="${OPT1:+\"$OPT1\",}${OPT2:+\"$OPT2\",}${OPT3:+\"$OPT3\",}${OPT4:+\"$OPT4\",}${OPT5:+\"$OPT5\",}${OPT6:+\"$OPT6\",}${OPT7:+\"$OPT7\",}${OPT8:+\"$OPT8\",}${OPT9:+\"$OPT9\",}${OPT10:+\"$OPT10\",}"
+					option=( ${OPT1:+\"$OPT1\"} ${OPT2:+\"$OPT2\"} ${OPT3:+\"$OPT3\"} ${OPT4:+\"$OPT4\"} ${OPT5:+\"$OPT5\"} ${OPT6:+\"$OPT6\"} ${OPT7:+\"$OPT7\"} ${OPT8:+\"$OPT8\"} ${OPT9:+\"$OPT9\"} ${OPT10:+\"$OPT10\"} )
+					questoes="${questoes%,*}"
+					questoes="[${questoes//\"\"/\"}]"
+					echo "${questoes}"
+					ShellBot.sendPoll --chat_id ${message_chat_id[$id]} \
+									  --question "${titulo//\"}" \
+									  --options "${questoes}" \
+									  --is_anonymous ${anonimo:-false} \
+									  --allows_multiple_answers ${multipla_escolha:-false} && fixarbot || {
+									  	mensagem="Não consegui, desculpe."
+									  	enviar
+									  }
+				fi
+			fi
+
+#				questoes='["opção 1", "opção 2"]'
+#					ShellBot.sendPoll --chat_id ${message_chat_id[$id]} \
+#									  --question "2 votações, anônima, respósta única" \
+#									  --options "$questoes" \
+#									  --is_anonymous true
+#				sleep 2s
+#				deletarbot
+#				mensagem="enquete de multipla escolha sem anonimato."
+#				enviar
+#				sleep 2s
+#				deletarbot
+#				ShellBot.sendPoll --chat_id ${message_chat_id[$id]} \
+#									  --question "2 votações, anônima, multipla escolha" \
+#									  --options "$questoes" \
+#									  --is_anonymous false \
+#									--allows_multiple_answers true
+#				sleep 2s
+#				deletarbot
+#				mensagem="fazendo enquete modo quiz, opção 1 correta ..."
+#				enviar
+#				sleep 2s
+#				deletar bot
+#				questoes='["opção 1", "opção 2", "opção 3"]'
+#				ShellBot.sendPoll --chat_id ${message_chat_id[$id]} \
+#									  --question "2 votações, anônima, respósta única, modo quiz" \
+#									  --options "$questoes" \
+#									  --is_anonymous true \
+#									  --type quiz \
+#									  --correct_option_id "opção 2"
+
 	 	}
 		) &
 	done
